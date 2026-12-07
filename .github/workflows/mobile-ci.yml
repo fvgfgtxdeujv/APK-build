@@ -1,0 +1,90 @@
+name: Mobile CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile-rn/**"
+      - ".github/workflows/mobile-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile-rn/**"
+      - ".github/workflows/mobile-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  type-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-rn
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile-rn/package-lock.json
+      - run: npm ci
+      - run: npm run type-check
+
+  build-android:
+    name: Build Android APK (standalone)
+    needs: type-check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-rn
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile-rn/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Expo 57 默认 compileSdk 35 / buildTools 35.0.0 / NDK 27.1.12297006。
+      # 不依赖 runner 镜像里恰好装了对应版本，缺什么补什么。
+      - name: Ensure Android SDK components
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | head -1)"
+          fi
+          [ -x "$SDKMANAGER" ] || SDKMANAGER="$ANDROID_HOME/tools/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;27.1.12297006"
+
+      - run: npm ci
+
+      # 仓库里 gradlew 没有可执行位，CI 上必须先补上。
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      # standalone 构建类型用 debug 签名，无需 OPENFICM_RELEASE_* 私钥；
+      # release 会因缺少签名密钥被 android/app/build.gradle 主动拒绝。
+      - name: Build standalone APK
+        working-directory: mobile-rn/android
+        run: ./gradlew assembleStandalone --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: openficm-android-standalone
+          path: mobile-rn/android/app/build/outputs/apk/standalone/*.apk
+          if-no-files-found: error
+          retention-days: 14
