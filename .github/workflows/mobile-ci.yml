@@ -27,7 +27,17 @@ jobs:
       run:
         working-directory: mobile-rn
     steps:
-      - uses: actions/checkout@v4
+      - name: "Download source (SHA-256 repo, checkout@v4 unusable)"
+        working-directory: .
+        run: |
+          REPO="${{ github.repository }}"
+          REF="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            REPO="${{ github.event.pull_request.head.repo.full_name }}"
+            REF="${{ github.event.pull_request.head.ref }}"
+          fi
+          curl -fsSL "https://github.com/$REPO/archive/refs/heads/$REF.tar.gz" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1 -C .
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -44,7 +54,17 @@ jobs:
       run:
         working-directory: mobile-rn
     steps:
-      - uses: actions/checkout@v4
+      - name: "Download source (SHA-256 repo, checkout@v4 unusable)"
+        working-directory: .
+        run: |
+          REPO="${{ github.repository }}"
+          REF="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            REPO="${{ github.event.pull_request.head.repo.full_name }}"
+            REF="${{ github.event.pull_request.head.ref }}"
+          fi
+          curl -fsSL "https://github.com/$REPO/archive/refs/heads/$REF.tar.gz" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1 -C .
 
       - uses: actions/setup-node@v4
         with:
