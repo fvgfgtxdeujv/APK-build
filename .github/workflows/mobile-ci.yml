@@ -3,12 +3,12 @@ name: Mobile CI
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master]
     paths:
       - "mobile-rn/**"
       - ".github/workflows/mobile-ci.yml"
   pull_request:
-    branches: [main]
+    branches: [main, master]
     paths:
       - "mobile-rn/**"
       - ".github/workflows/mobile-ci.yml"
