@@ -123,31 +123,29 @@ class MainActivity : Activity() {
         }
         statusText.text = getString(R.string.status_repos_loaded, list.size)
         val pad = (8 * resources.displayMetrics.density).toInt()
-        for (repo in list) {
-            // 每个仓库一行：左边一个小方框（勾选即在框里打勾），右边是仓库名；整行点击也能勾选。
+        for ((index, repo) in list.withIndex()) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, pad, 0, pad)
+                minimumHeight = Ui.dp(this@MainActivity, 60)
+                setPadding(0, Ui.dp(this@MainActivity, 6), 0, Ui.dp(this@MainActivity, 6))
                 isClickable = true
             }
             val cb = CheckBox(this).apply {
                 tag = repo.fullName
-                setPadding(0, 0, 0, 0)
+                setPadding(0, 0, Ui.dp(this@MainActivity, 12), 0)
             }
-            val name = TextView(this).apply {
-                text = if (repo.private) "🔒 ${repo.fullName}" else repo.fullName
-                textSize = 16f
-                setPadding(pad, 0, 0, 0)
+            val meta = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
             }
+            meta.addView(Ui.text(this@MainActivity, repo.fullName, 15f, Ui.TEXT, true))
+            meta.addView(Ui.text(this@MainActivity, if (repo.private) "私有仓库" else "公开仓库", 12f, Ui.MUTED))
             row.addView(cb)
-            row.addView(
-                name,
-                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            )
+            row.addView(meta, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             row.setOnClickListener { cb.isChecked = !cb.isChecked }
             repoChecks.add(cb)
             repoContainer.addView(row)
+            if (index < list.size - 1) repoContainer.addView(Ui.divider(this))
         }
     }
 

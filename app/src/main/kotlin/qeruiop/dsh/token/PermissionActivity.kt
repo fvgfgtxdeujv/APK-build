@@ -97,26 +97,17 @@ class PermissionActivity : Activity() {
 
     private fun buildPermissionUi() {
         container.removeAllViews()
-        container.addView(TextView(this).apply {
-            text = getString(R.string.perm_tap_hint)
-            textSize = 12f
-            setPadding(0, 0, 0, dp(8))
-        })
+        container.addView(Ui.hint(this, getString(R.string.perm_tap_hint)))
         for (cat in PermissionCatalog.categories) {
-            container.addView(TextView(this).apply {
-                text = cat.title
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
-                setPadding(0, dp(14), 0, dp(4))
-            })
-            for (perm in cat.perms) {
-                container.addView(buildPermRow(perm))
-            }
+            container.addView(Ui.category(this, cat.title))
+            val card = Ui.card(this)
+            for (perm in cat.perms) card.addView(buildPermRow(perm))
+            container.addView(card)
         }
     }
 
     private fun buildPermRow(perm: String): View {
-        val g = granted[perm] // null = 该安装未开放
+        val g = granted[perm]
         val levels = listOf("none" to "禁止", "read" to "只读", "write" to "允许读写")
 
         fun levelText(l: String): String = when (l) {
@@ -125,28 +116,39 @@ class PermissionActivity : Activity() {
             else -> "禁止"
         }
 
-        fun label(): String {
-            val arrow = if (expanded[perm] == true) "▾" else "▸"
-            return PermissionCatalog.name(perm) + " ｜ " + levelText(selection[perm] ?: "none") + " " + arrow
+        val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = Ui.dp(this@PermissionActivity, 58)
+            setPadding(Ui.dp(this@PermissionActivity, 2), Ui.dp(this@PermissionActivity, 6),
+                Ui.dp(this@PermissionActivity, 2), Ui.dp(this@PermissionActivity, 6))
+            isClickable = true
         }
+        val meta = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val nameView = Ui.text(this, PermissionCatalog.name(perm), 14f, Ui.TEXT, true)
+        val subView = Ui.text(this, "当前：" + levelText(selection[perm] ?: "none"), 11.5f, Ui.MUTED)
+        subView.setPadding(0, Ui.dp(this, 2), 0, 0)
+        meta.addView(nameView)
+        meta.addView(subView)
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(2), 0, dp(2))
-        }
-        val header = Button(this).apply {
-            isAllCaps = false
-            textSize = 14f
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-            text = label()
-        }
+        val chip = Ui.levelChip(
+            this,
+            if (g == null) "未开放" else levelText(selection[perm] ?: "none"),
+            g != null && (selection[perm] ?: "none") != "none"
+        )
+        val arrow = Ui.text(this, if (expanded[perm] == true) "▾" else "▸", 14f, Ui.MUTED)
+        val arrowLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        arrowLp.marginStart = Ui.dp(this, 6)
+        header.addView(meta, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        header.addView(chip)
+        header.addView(arrow, arrowLp)
 
         if (g == null) {
-            // 未开放：整个按钮灰色、不可点
             header.isEnabled = false
-            header.alpha = 0.35f
-            header.text = PermissionCatalog.name(perm) + "（" + getString(R.string.perm_not_granted) + "）"
+            header.alpha = 0.45f
             row.addView(header)
             return row
         }
@@ -154,33 +156,52 @@ class PermissionActivity : Activity() {
         val options = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = if (expanded[perm] == true) View.VISIBLE else View.GONE
+            setPadding(0, 0, 0, Ui.dp(this@PermissionActivity, 8))
         }
+        val buttons = ArrayList<Button>()
+
+        fun refreshChip(cur: String) {
+            chip.background = Ui.round(
+                this, 9f,
+                if (cur == "none") Ui.CARD else Ui.PRIMARY_SOFT,
+                if (cur == "none") Ui.DIVIDER else Ui.PRIMARY, 1
+            )
+            chip.setTextColor(if (cur == "none") 0xFFA9B6A9.toInt() else Ui.PRIMARY)
+            chip.text = levelText(cur)
+        }
+
+        fun refresh() {
+            val cur = selection[perm] ?: "none"
+            for ((idx, b) in buttons.withIndex()) {
+                val on = levels[idx].first == cur
+                b.background = resources.getDrawable(
+                    if (on) R.drawable.bg_seg_on else R.drawable.bg_seg_off
+                )
+                b.setTextColor(if (on) Ui.PRIMARY else Ui.MUTED)
+            }
+            subView.text = "当前：" + levelText(cur)
+            refreshChip(cur)
+        }
+
         for ((lvl, lab) in levels) {
-            val b = Button(this)
-            b.isAllCaps = false
-            b.textSize = 12f
-            b.text = if ((selection[perm] ?: "none") == lvl) "✓ $lab" else lab
             val allowed = lvl != "write" || g == "write"
-            b.isEnabled = allowed
-            if (!allowed) b.alpha = 0.3f
-            b.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            val b = Ui.segButton(this, lab, (selection[perm] ?: "none") == lvl, allowed)
             b.setOnClickListener {
                 selection[perm] = lvl
                 store.permissions = selection
-                header.text = label()
-                for (i in 0 until options.childCount) {
-                    val ob = options.getChildAt(i) as Button
-                    val (ol, olab) = levels[i]
-                    ob.text = if ((selection[perm] ?: "none") == ol) "✓ $olab" else olab
-                }
+                refresh()
             }
+            buttons.add(b)
             options.addView(b)
         }
+        refresh()
+
         header.setOnClickListener {
             expanded[perm] = !(expanded[perm] ?: false)
-            header.text = label()
+            arrow.text = if (expanded[perm] == true) "▾" else "▸"
             options.visibility = if (expanded[perm] == true) View.VISIBLE else View.GONE
         }
+
         row.addView(header)
         row.addView(options)
         return row
@@ -224,6 +245,7 @@ class PermissionActivity : Activity() {
                     if (isFinishing) return@post
                     setBusy(false)
                     lastToken = result.token
+                    tokenText.visibility = View.VISIBLE
                     tokenText.text = getString(R.string.token_display)
                         .format(result.token, result.expiresAt, repos.joinToString(", "))
                     copyBtn.isEnabled = true

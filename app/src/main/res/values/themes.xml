@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.Light.DarkActionBar" />
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/tb_bg</item>
+        <item name="android:colorPrimary">@color/tb_primary</item>
+        <item name="android:colorPrimaryDark">@color/tb_primary</item>
+        <item name="android:colorAccent">@color/tb_primary</item>
+        <item name="android:statusBarColor">@color/tb_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/tb_bg</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/tb_text</item>
+        <item name="android:textColorHint">@color/tb_muted</item>
+    </style>
 </resources>

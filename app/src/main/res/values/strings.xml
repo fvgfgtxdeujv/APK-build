@@ -96,4 +96,6 @@
     <string name="settings_debug_redact">脱敏（隐藏 Authorization、JWT、令牌、私钥）</string>
     <string name="settings_debug_path_hint">日志文件：%1$s</string>
     <string name="perm_need_one">至少选择一个权限（只读或允许读写），否则令牌没有任何权限。</string>
+    <string name="btn_copy_token">复制 Token</string>
+    <string name="btn_remove">移除</string>
 </resources>

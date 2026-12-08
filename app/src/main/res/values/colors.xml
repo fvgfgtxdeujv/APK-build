@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#2B2568</color>
+    <color name="tb_bg">#F3F7F2</color>
+    <color name="tb_card">#FFFFFF</color>
+    <color name="tb_text">#1F2A22</color>
+    <color name="tb_muted">#56665A</color>
+    <color name="tb_divider">#DCE6DA</color>
+    <color name="tb_primary">#2F7D4F</color>
+    <color name="tb_primary_weak">#E4F0E7</color>
+    <color name="tb_primary_soft">#F0F7F1</color>
+    <color name="tb_accent">#C9962A</color>
+    <color name="tb_danger">#B4453C</color>
+    <color name="tb_input">#FBFDFA</color>
+    <color name="tb_dark_panel">#173B27</color>
 </resources>

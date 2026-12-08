@@ -74,47 +74,60 @@ class TokenLibraryActivity : Activity() {
 
     private fun buildRow(r: TokenRecord, now: Long): View {
         val expired = isExpired(r, now)
+        val card = Ui.card(this)
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 16, 0, 16)
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         val tokenView = TextView(this).apply {
             text = mask(r.token)
             textSize = 13f
             typeface = Typeface.MONOSPACE
+            setTextColor(Ui.TEXT)
             setTextIsSelectable(true)
         }
-        val statusView = TextView(this).apply {
-            text = getString(if (expired) R.string.token_library_status_expired
-            else R.string.token_library_status_valid) +
-                "  ·  " + getString(R.string.token_library_expires, fmtTime(expiryMillis(r)))
-            textSize = 12f
-        }
-        val reposView = TextView(this).apply {
+        val badge = TextView(this).apply {
             text = getString(
-                R.string.token_library_repos,
-                if (r.repositories.isEmpty()) "-" else r.repositories.joinToString(", ")
+                if (expired) R.string.token_library_status_expired
+                else R.string.token_library_status_valid
             )
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(if (expired) 0xFF8A7D63.toInt() else Ui.PRIMARY)
+            background = resources.getDrawable(
+                if (expired) R.drawable.bg_badge_expired else R.drawable.bg_badge_valid
+            )
+            setPadding(Ui.dp(this@TokenLibraryActivity, 9), Ui.dp(this@TokenLibraryActivity, 4),
+                Ui.dp(this@TokenLibraryActivity, 9), Ui.dp(this@TokenLibraryActivity, 4))
+        }
+        top.addView(tokenView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(badge)
+
+        val meta = TextView(this).apply {
+            text = getString(R.string.token_library_expires, fmtTime(expiryMillis(r))) + "\n" +
+                getString(
+                    R.string.token_library_repos,
+                    if (r.repositories.isEmpty()) "-" else r.repositories.joinToString(", ")
+                )
             textSize = 12f
+            setTextColor(Ui.MUTED)
+            setPadding(0, Ui.dp(this@TokenLibraryActivity, 8), 0, 0)
         }
-        val revokeBtn = Button(this).apply {
-            text = getString(R.string.btn_revoke)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            setPadding(0, Ui.dp(this@TokenLibraryActivity, 8), 0, 0)
         }
+        val revokeBtn = Ui.danger(this, getString(if (expired) R.string.btn_remove else R.string.btn_revoke))
         revokeBtn.setOnClickListener { onRevoke(r, expired) }
+        actions.addView(revokeBtn)
 
-        val divider = View(this).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1
-            )
-        }
-
-        row.addView(tokenView)
-        row.addView(statusView)
-        row.addView(reposView)
-        row.addView(revokeBtn)
-        row.addView(divider)
-        return row
+        card.addView(top)
+        card.addView(meta)
+        card.addView(actions)
+        return card
     }
 
     private fun onRevoke(r: TokenRecord, expired: Boolean) {
