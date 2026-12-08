@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Token Broker</string>
+    <string name="main_title">GitHub Token Broker</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_auto_copy">生成后自动复制 Token 到剪贴板</string>
+    <string name="settings_auto_copy_hint">开启后，生成成功会自动复制；若系统不允许自动复制，Token 仍会显示在界面上，可点“复制 Token”手动复制。</string>
+    <string name="auto_copied">已自动复制到剪贴板</string>
+    <string name="auto_copy_failed">自动复制失败，请点“复制 Token”手动复制</string>
+
+    <string name="btn_settings">设置</string>
+    <string name="btn_load_repos">加载仓库列表</string>
+    <string name="btn_generate">生成 Token</string>
+    <string name="btn_next">下一个</string>
+    <string name="btn_copy">复制 Token</string>
+    <string name="btn_pick_key">从文件选择私钥</string>
+    <string name="btn_probe">保存并探测</string>
+
+    <string name="perm_section_title">权限探测（探测结果会保存，下一步选择）</string>
+    <string name="perm_section_hint">点“保存并探测”后，会探测并保存该安装已开放的权限。回到主界面选完仓库、点“下一个”，即可进入权限选择界面（已归类、中文按钮名）。</string>
+    <string name="perm_level_none">禁止</string>
+    <string name="perm_level_read">只读</string>
+    <string name="perm_level_write">允许读写</string>
+    <string name="perm_not_granted">未开放</string>
+    <string name="probe_running">正在探测…</string>
+    <string name="probe_failed">探测失败：%1$s</string>
+    <string name="probe_ok">已探测：%1$d 项权限已开放</string>
+    <string name="probe_ok_and_next">已探测：%1$d 项权限已开放，已保存。下一步选仓库后点“下一个”进权限选择。</string>
+    <string name="probe_none">该安装没有任何已开放权限（或探测结果为空）。</string>
+    <string name="status_need_permissions">请先在「设置」里点「保存并探测」。</string>
+
+    <string name="perm_screen_title">权限选择</string>
+    <string name="perm_repo_selected">已选仓库</string>
+    <string name="perm_nogranted">还没探测到已开放权限，请先到「设置」点「保存并探测」。</string>
+    <string name="perm_tap_hint">每个权限点一下展开，可选：禁止 / 只读 / 允许读写；未开放的权限按钮为灰色、点不开。</string>
+    <string name="btn_generate_token">生成 Token</string>
+
+    <string name="btn_save">保存</string>
+    <string name="btn_cancel">返回</string>
+
+    <string name="repos_title">选择仓库（至少选 1 个；不支持全选，也不提供全部仓库）</string>
+
+    <string name="label_app_id">App ID</string>
+    <string name="label_installation_id">Installation ID</string>
+    <string name="label_private_key">私钥（PEM，可粘贴或从文件选择）</string>
+    <string name="hint_app_id">例如 123456</string>
+    <string name="hint_installation_id">例如 78901234</string>
+    <string name="hint_private_key">-----BEGIN RSA PRIVATE KEY-----</string>
+
+    <string name="status_need_config">请先在「设置」里填写 App ID、Installation ID 和私钥。</string>
+    <string name="status_ready">凭据已就绪：App ID %1$s，Installation ID %2$s</string>
+    <string name="status_loading">正在加载仓库列表…</string>
+    <string name="status_repos_loaded">已加载 %1$d 个仓库，请勾选要授权的仓库。</string>
+    <string name="status_repos_empty">该安装下没有可用仓库。</string>
+    <string name="status_generating">正在生成 Token…</string>
+    <string name="status_done">Token 已生成。</string>
+    <string name="status_error">出错了：%1$s</string>
+
+    <string name="token_display">Token：\n%1$s\n\n过期时间：%2$s\n限定仓库：%3$s</string>
+    <string name="copied">Token 已复制到剪贴板</string>
+    <string name="error_no_repo_selected">请至少勾选一个仓库。</string>
+    <string name="error_empty_body">（无响应体）</string>
+
+    <string name="settings_no_file_picker">没有可用的文件选择器。</string>
+    <string name="settings_not_pem">该文件看起来不是 PEM 私钥。</string>
+    <string name="settings_key_loaded">私钥已读入</string>
+    <string name="settings_read_failed">读取失败：%1$s</string>
+    <string name="settings_invalid_app_id">App ID 必须是非负整数。</string>
+    <string name="settings_invalid_installation_id">Installation ID 必须是非负整数。</string>
+    <string name="settings_invalid_key">私钥不能为空，且需包含 PRIVATE KEY。</string>
+    <string name="settings_saved">已保存</string>
+</resources>

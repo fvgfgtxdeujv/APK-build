@@ -1,0 +1,266 @@
+package qeruiop.dsh.token
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * 权限选择界面（主界面选完仓库、点“下一个”进入）。
+ *
+ * 用户要求：
+ *  - 权限要“归类”（按 PermissionCatalog 的分类分组）；
+ *  - 每个权限是一个按钮，点开才展开 禁止 / 只读 / 允许读写；
+ *  - 按钮名字用中文；
+ *  - 安装没开放的权限 → 按钮灰色、点不开；只开放只读 → “允许读写”灰色；
+ *  - 选完后在本界面直接“生成 Token”。
+ *
+ * 探测结果来自设置界面（用户选的“设置界面探测并存下来”），此处只读取并展示。
+ */
+class PermissionActivity : Activity() {
+
+    companion object {
+        const val EXTRA_REPOS = "extra_repos"
+    }
+
+    private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private lateinit var store: CredentialStore
+
+    private lateinit var summaryText: TextView
+    private lateinit var container: LinearLayout
+    private lateinit var genBtn: Button
+    private lateinit var tokenText: TextView
+    private lateinit var copyBtn: Button
+
+    private var repos: List<String> = emptyList()
+    private var granted: Map<String, String> = emptyMap()
+    private val selection = LinkedHashMap<String, String>()
+    private val expanded = HashMap<String, Boolean>()
+    private var lastToken: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_permission)
+
+        store = CredentialStore(this)
+        repos = intent.getStringArrayListExtra(EXTRA_REPOS) ?: arrayListOf()
+        granted = store.grantedPermissions
+
+        summaryText = findViewById(R.id.text_perm_summary)
+        container = findViewById(R.id.perm_container)
+        genBtn = findViewById(R.id.btn_generate_token)
+        tokenText = findViewById(R.id.text_perm_token)
+        copyBtn = findViewById(R.id.btn_perm_copy)
+
+        val repoLines = if (repos.isEmpty()) "（未选择仓库）" else repos.joinToString("\n") { "· $it" }
+        summaryText.text = getString(R.string.perm_repo_selected) + "（" + repos.size + "）：\n" + repoLines
+
+        // 初始化选择：沿用上次保存的选择；未出现的默认“禁止”。
+        val saved = store.permissions
+        for ((perm, level) in granted) {
+            val sel = saved[perm] ?: "none"
+            selection[perm] = if (level == "read" && sel == "write") "read" else sel
+        }
+
+        copyBtn.isEnabled = false
+        copyBtn.setOnClickListener { copyToken() }
+        genBtn.setOnClickListener { generateToken() }
+
+        if (granted.isEmpty()) {
+            container.addView(TextView(this).apply {
+                text = getString(R.string.perm_nogranted)
+                setPadding(0, dp(8), 0, dp(8))
+            })
+            genBtn.isEnabled = false
+        } else {
+            buildPermissionUi()
+        }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        io.shutdownNow()
+    }
+
+    private fun buildPermissionUi() {
+        container.removeAllViews()
+        container.addView(TextView(this).apply {
+            text = getString(R.string.perm_tap_hint)
+            textSize = 12f
+            setPadding(0, 0, 0, dp(8))
+        })
+        for (cat in PermissionCatalog.categories) {
+            container.addView(TextView(this).apply {
+                text = cat.title
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dp(14), 0, dp(4))
+            })
+            for (perm in cat.perms) {
+                container.addView(buildPermRow(perm))
+            }
+        }
+    }
+
+    private fun buildPermRow(perm: String): View {
+        val g = granted[perm] // null = 该安装未开放
+        val levels = listOf("none" to "禁止", "read" to "只读", "write" to "允许读写")
+
+        fun levelText(l: String): String = when (l) {
+            "read" -> "只读"
+            "write" -> "允许读写"
+            else -> "禁止"
+        }
+
+        fun label(): String {
+            val arrow = if (expanded[perm] == true) "▾" else "▸"
+            return PermissionCatalog.name(perm) + " ｜ " + levelText(selection[perm] ?: "none") + " " + arrow
+        }
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(2), 0, dp(2))
+        }
+        val header = Button(this).apply {
+            isAllCaps = false
+            textSize = 14f
+            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            text = label()
+        }
+
+        if (g == null) {
+            // 未开放：整个按钮灰色、不可点
+            header.isEnabled = false
+            header.alpha = 0.35f
+            header.text = PermissionCatalog.name(perm) + "（" + getString(R.string.perm_not_granted) + "）"
+            row.addView(header)
+            return row
+        }
+
+        val options = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = if (expanded[perm] == true) View.VISIBLE else View.GONE
+        }
+        for ((lvl, lab) in levels) {
+            val b = Button(this)
+            b.isAllCaps = false
+            b.textSize = 12f
+            b.text = if ((selection[perm] ?: "none") == lvl) "✓ $lab" else lab
+            val allowed = lvl != "write" || g == "write"
+            b.isEnabled = allowed
+            if (!allowed) b.alpha = 0.3f
+            b.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            b.setOnClickListener {
+                selection[perm] = lvl
+                store.permissions = selection
+                header.text = label()
+                for (i in 0 until options.childCount) {
+                    val ob = options.getChildAt(i) as Button
+                    val (ol, olab) = levels[i]
+                    ob.text = if ((selection[perm] ?: "none") == ol) "✓ $olab" else olab
+                }
+            }
+            options.addView(b)
+        }
+        header.setOnClickListener {
+            expanded[perm] = !(expanded[perm] ?: false)
+            header.text = label()
+            options.visibility = if (expanded[perm] == true) View.VISIBLE else View.GONE
+        }
+        row.addView(header)
+        row.addView(options)
+        return row
+    }
+
+    private fun generateToken() {
+        val appId = store.appId
+        val installationId = store.installationId
+        val pem = store.privateKeyPem
+        if (appId.isBlank() || installationId.isBlank() || pem.isBlank()) {
+            Toast.makeText(this, R.string.status_need_config, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (repos.isEmpty()) {
+            Toast.makeText(this, R.string.error_no_repo_selected, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // 只传“已开放权限”的选择：禁止 -> none，只读 -> read，允许读写 -> write。
+        val permissions = LinkedHashMap<String, String>()
+        for (perm in granted.keys) permissions[perm] = selection[perm] ?: "none"
+
+        setBusy(true)
+        io.execute {
+            try {
+                val result = GitHubApi.createInstallationToken(
+                    appId, installationId, pem, repos, permissions
+                )
+                main.post {
+                    if (isFinishing) return@post
+                    setBusy(false)
+                    lastToken = result.token
+                    tokenText.text = getString(R.string.token_display)
+                        .format(result.token, result.expiresAt, repos.joinToString(", "))
+                    copyBtn.isEnabled = true
+                    // 生成后自动复制到剪贴板（设置里可关闭）；失败则仅提示，Token 仍显示在界面。
+                    if (store.autoCopyToken) {
+                        val ok = tryAutoCopy(result.token)
+                        Toast.makeText(
+                            this,
+                            if (ok) R.string.auto_copied else R.string.auto_copy_failed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } catch (e: Exception) {
+                main.post {
+                    if (isFinishing) return@post
+                    setBusy(false)
+                    tokenText.text = getString(R.string.status_error, describeError(e))
+                }
+            }
+        }
+    }
+
+    private fun copyToken() {
+        val t = lastToken ?: return
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("token", t))
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+
+    /** 尝试自动复制；成功 true；异常 false（此时界面仍展示 Token，可手动点复制）。 */
+    private fun tryAutoCopy(t: String): Boolean = try {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("token", t))
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun setBusy(busy: Boolean) {
+        genBtn.isEnabled = !busy
+        genBtn.text = getString(if (busy) R.string.status_generating else R.string.btn_generate_token)
+    }
+
+    private fun describeError(e: Exception): String = when (e) {
+        is HttpStatusException -> "HTTP ${e.result.status}\n${e.result.body}"
+        else -> e.message ?: e.javaClass.simpleName
+    }
+
+    private fun dp(n: Int): Int = (n * resources.displayMetrics.density).toInt()
+}

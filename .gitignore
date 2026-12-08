@@ -1,73 +1,7 @@
-*.code-workspace
-.agent
-.agents
-.claude
-.codex
-.cursor
-.gemini
-.kilo
-.opencode
-.shared
-.vscode
-.gitnexus
-.playwright-mcp
-.playwright-cli
-.playwright
-.serena/
-.orchestra-skills.json
-.env
-skill-lock.json
-tmp
-data
-!mobile-rn/src/data/
-!mobile-rn/src/data/**
-frontend/lab.html
-frontend/src/local/
-AGENTS.md
-CLAUDE.md
-docs/superpowers
-*.db
-dist-electron
-frontend_dist
-dist-electron-new
-desktop/node_modules
-desktop/dist
-desktop/dist-electron
-desktop/out
-.gradle-rn/
-*.apk
-*.apk.tmp
-*.jks
-*.p12
-*.lineage
-*credential*.xml
-/mobile/
-/mobile-rn/assets/models/*.gguf
-/mobile-rn/android/app/*.keystore
-/mobile-rn/android/local.properties
-# Gradle files
 .gradle/
 build/
-.kotlin/
-# Local configuration file (sdk path, etc)
+app/build/
 local.properties
-# Log/OS Files
-*.log
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-output-metadata.json
-# IntelliJ
 *.iml
 .idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
-# Keystore files
-*.keystore
-# Google Services (e.g. APIs or Firebase)
-google-services.json
-# Android Profiling
-*.hprof
+.DS_Store
