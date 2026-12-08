@@ -199,9 +199,20 @@ class PermissionActivity : Activity() {
             return
         }
 
-        // 只传“已开放权限”的选择：禁止 -> none，只读 -> read，允许读写 -> write。
+        // GitHub 的 access_tokens 接口只接受 read / write / admin；
+        // “禁止”(none) 不能发给接口，直接不放进请求（未列出 = 不授予）。
         val permissions = LinkedHashMap<String, String>()
-        for (perm in granted.keys) permissions[perm] = selection[perm] ?: "none"
+        for ((perm, level) in selection) {
+            if (granted.containsKey(perm) &&
+                (level == "read" || level == "write" || level == "admin")
+            ) {
+                permissions[perm] = level
+            }
+        }
+        if (permissions.isEmpty()) {
+            Toast.makeText(this, R.string.perm_need_one, Toast.LENGTH_LONG).show()
+            return
+        }
 
         setBusy(true)
         io.execute {

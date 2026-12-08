@@ -42,6 +42,9 @@ object Http {
             readTimeout = TIMEOUT_MS
             instanceFollowRedirects = true
         }
+        var status = -1
+        var text = ""
+        var error: String? = null
         try {
             headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
             if (body != null) {
@@ -51,12 +54,16 @@ object Http {
                 }
                 conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
-            val status = conn.responseCode
+            status = conn.responseCode
             val stream: InputStream? =
                 if (status in 200..299) conn.inputStream else conn.errorStream
-            val text = stream?.use { it.bufferedReader(Charsets.UTF_8).readText() } ?: ""
+            text = stream?.use { it.bufferedReader(Charsets.UTF_8).readText() } ?: ""
             return HttpResult(status, text)
+        } catch (e: Exception) {
+            error = e.toString()
+            throw e
         } finally {
+            DebugLogger.log(method, url, headers, body, status, text, error)
             conn.disconnect()
         }
     }

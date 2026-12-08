@@ -37,6 +37,8 @@ class SettingsActivity : Activity() {
     private lateinit var probeStatus: TextView
     private lateinit var permissionContainer: LinearLayout
     private lateinit var autoCopySwitch: Switch
+    private lateinit var debugEnabledSwitch: Switch
+    private lateinit var debugRedactSwitch: Switch
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -77,6 +79,22 @@ class SettingsActivity : Activity() {
         autoCopySwitch = findViewById(R.id.switch_auto_copy)
         autoCopySwitch.isChecked = store.autoCopyToken
         autoCopySwitch.setOnCheckedChangeListener { _, checked -> store.autoCopyToken = checked }
+
+        // 调试模式：记录令牌相关请求到文件；可切换是否脱敏
+        debugEnabledSwitch = findViewById(R.id.switch_debug_enabled)
+        debugRedactSwitch = findViewById(R.id.switch_debug_redact)
+        debugEnabledSwitch.isChecked = store.debugEnabled
+        debugRedactSwitch.isChecked = store.debugRedact
+        debugEnabledSwitch.setOnCheckedChangeListener { _, checked ->
+            store.debugEnabled = checked
+            DebugLogger.update(store.debugEnabled, store.debugRedact)
+        }
+        debugRedactSwitch.setOnCheckedChangeListener { _, checked ->
+            store.debugRedact = checked
+            DebugLogger.update(store.debugEnabled, store.debugRedact)
+        }
+        findViewById<TextView>(R.id.text_debug_path).text =
+            getString(R.string.settings_debug_path_hint, DebugLogger.logPath())
 
         // 令牌库自动清理间隔：关闭 / 每天 / 每周 / 每半个月 / 每月（对应天数值）
         val cleanupDays = intArrayOf(0, 1, 7, 15, 30)

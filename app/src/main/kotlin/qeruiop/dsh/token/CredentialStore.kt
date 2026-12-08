@@ -74,6 +74,16 @@ class CredentialStore(context: Context) {
     fun isComplete(): Boolean =
         appId.isNotBlank() && installationId.isNotBlank() && privateKeyPem.isNotBlank()
 
+    /** 调试模式：记录令牌相关请求到文件（默认关闭）。 */
+    var debugEnabled: Boolean
+        get() = prefs.getBoolean(KEY_DEBUG_ENABLED, false)
+        set(v) = prefs.edit().putBoolean(KEY_DEBUG_ENABLED, v).apply()
+
+    /** 调试日志是否脱敏（默认开启）。 */
+    var debugRedact: Boolean
+        get() = prefs.getBoolean(KEY_DEBUG_REDACT, true)
+        set(v) = prefs.edit().putBoolean(KEY_DEBUG_REDACT, v).apply()
+
     fun clear() = prefs.edit().clear().apply()
 
     companion object {
@@ -85,5 +95,7 @@ class CredentialStore(context: Context) {
         private const val KEY_GRANTED = "granted_permissions"
         private const val KEY_AUTO_COPY = "auto_copy_token"
         private const val KEY_CLEANUP_DAYS = "cleanup_interval_days"
+        private const val KEY_DEBUG_ENABLED = "debug_enabled"
+        private const val KEY_DEBUG_REDACT = "debug_redact"
     }
 }
