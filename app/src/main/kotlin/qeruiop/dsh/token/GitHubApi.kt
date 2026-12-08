@@ -64,8 +64,65 @@ object GitHubApi {
 
         val url = "$API/app/installations/$installationId/access_tokens"
         val resp = Http.postJson(url, baseHeaders(jwt), body)
-        if (resp.status !in 200..299) throw HttpStatusException(resp)
+        if (resp.status !in 200..299) {
+            // 对齐 Python 版本：422 且带了权限时，诊断“请求的权限是否超出安装实际授予范围”，
+            // 并把差异明确回报给界面（而不是只抛一个干巴巴的 422）。
+            if (resp.status == 422 && !permissions.isNullOrEmpty()) {
+                val actual = try {
+                    getInstallationPermissions(appId, installationId, privateKeyPem)
+                } catch (e: Exception) {
+                    null
+                }
+                if (actual != null) {
+                    val (problems, usable) = diffPermissions(permissions, actual)
+                    if (problems.isNotEmpty()) {
+                        val detail = problems.joinToString("；") {
+                            "${it.key} 请求=${it.requested} 实际=${it.actual}"
+                        }
+                        val tail = if (usable.isEmpty()) "（没有任何可用权限）"
+                        else "（可用：${usable}）"
+                        throw IllegalStateException("请求的权限超出安装实际授予范围：$detail$tail")
+                    }
+                }
+            }
+            throw HttpStatusException(resp)
+        }
         return parseToken(resp.body)
+    }
+
+    private data class PermissionProblem(
+        val key: String,
+        val requested: String,
+        val actual: String
+    )
+
+    private val PERM_RANK = mapOf("read" to 1, "write" to 2, "admin" to 3)
+
+    /**
+     * 对齐 Python diff_permissions：逐项比较“请求权限”和“安装实际权限”。
+     *  - 实际中没有该项 → 问题，实际记为 <未授予>
+     *  - 请求等级高于实际等级 → 问题
+     *  - 否则进入 usable（可用交集）
+     */
+    private fun diffPermissions(
+        requested: Map<String, String>,
+        actual: Map<String, String>
+    ): Pair<List<PermissionProblem>, LinkedHashMap<String, String>> {
+        val problems = ArrayList<PermissionProblem>()
+        val usable = LinkedHashMap<String, String>()
+        for ((k, reqV) in requested) {
+            val real = actual[k]
+            if (real == null) {
+                problems.add(PermissionProblem(k, reqV, "<未授予>"))
+                continue
+            }
+            if ((PERM_RANK[reqV] ?: 0) > (PERM_RANK[real] ?: 0)) {
+                problems.add(PermissionProblem(k, reqV, real))
+                continue
+            }
+            usable[k] = reqV
+        }
+        return problems to usable
     }
 
     /**
