@@ -54,7 +54,11 @@ object GitHubApi {
     ): TokenResult {
         val jwt = appJwt(appId, privateKeyPem)
         val bodyObj = linkedMapOf<String, Any?>()
-        if (!repositories.isNullOrEmpty()) bodyObj["repositories"] = repositories
+        // GitHub 该接口的 repositories 只接受“仓库名”（如 APK-build），
+        // 不接受 "owner/repo" 全名，否则会报 422：仓库不存在或不可访问。
+        if (!repositories.isNullOrEmpty()) {
+            bodyObj["repositories"] = repositories.map { it.substringAfterLast('/') }
+        }
         if (!permissions.isNullOrEmpty()) bodyObj["permissions"] = permissions
         val body = Json.dumps(bodyObj)
 
