@@ -74,14 +74,12 @@ object GitHubApi {
                     null
                 }
                 if (actual != null) {
-                    val (problems, usable) = diffPermissions(permissions, actual)
+                    val problems = diffPermissions(permissions, actual)
                     if (problems.isNotEmpty()) {
                         val detail = problems.joinToString("；") {
                             "${it.key} 请求=${it.requested} 实际=${it.actual}"
                         }
-                        val tail = if (usable.isEmpty()) "（没有任何可用权限）"
-                        else "（可用：${usable}）"
-                        throw IllegalStateException("请求的权限超出安装实际授予范围：$detail$tail")
+                        throw IllegalStateException("请求的权限超出安装实际授予范围：$detail")
                     }
                 }
             }
@@ -107,9 +105,8 @@ object GitHubApi {
     private fun diffPermissions(
         requested: Map<String, String>,
         actual: Map<String, String>
-    ): Pair<List<PermissionProblem>, LinkedHashMap<String, String>> {
+    ): List<PermissionProblem> {
         val problems = ArrayList<PermissionProblem>()
-        val usable = LinkedHashMap<String, String>()
         for ((k, reqV) in requested) {
             val real = actual[k]
             if (real == null) {
@@ -118,11 +115,9 @@ object GitHubApi {
             }
             if ((PERM_RANK[reqV] ?: 0) > (PERM_RANK[real] ?: 0)) {
                 problems.add(PermissionProblem(k, reqV, real))
-                continue
             }
-            usable[k] = reqV
         }
-        return problems to usable
+        return problems
     }
 
     /**
