@@ -216,6 +216,17 @@ class PermissionActivity : Activity() {
                     tokenText.text = getString(R.string.token_display)
                         .format(result.token, result.expiresAt, repos.joinToString(", "))
                     copyBtn.isEnabled = true
+                    // 记入令牌库（持久保存），供“令牌库”界面查看与手动销毁。
+                    TokenStore.add(
+                        this@PermissionActivity,
+                        TokenRecord(
+                            result.token,
+                            result.expiresAt,
+                            System.currentTimeMillis(),
+                            repos.toList(),
+                            permissions.toMap()
+                        )
+                    )
                     // 生成后自动复制到剪贴板（设置里可关闭）；失败则仅提示，Token 仍显示在界面。
                     if (store.autoCopyToken) {
                         val ok = tryAutoCopy(result.token)

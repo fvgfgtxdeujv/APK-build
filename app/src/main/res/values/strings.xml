@@ -69,4 +69,26 @@
     <string name="settings_invalid_installation_id">Installation ID 必须是非负整数。</string>
     <string name="settings_invalid_key">私钥不能为空，且需包含 PRIVATE KEY。</string>
     <string name="settings_saved">已保存</string>
+    <string name="btn_token_library">令牌库</string>
+    <string name="btn_back">返回</string>
+    <string name="token_library_title">令牌库</string>
+    <string name="token_library_hint">有效期 1 小时。点“销毁”会用 GitHub 接口立即作废该令牌；已超过 1 小时的令牌已失效，只从列表移除。</string>
+    <string name="token_library_empty">令牌库为空：生成 Token 后会自动记录在这里。</string>
+    <string name="token_library_status_valid">有效</string>
+    <string name="token_library_status_expired">已过期</string>
+    <string name="token_library_expires">过期时间：%1$s</string>
+    <string name="token_library_repos">仓库：%1$s</string>
+    <string name="btn_revoke">销毁</string>
+    <string name="revoke_success">令牌已销毁</string>
+    <string name="revoke_failed">销毁失败：%1$s</string>
+    <string name="revoke_expired_removed">已超过 1 小时，令牌已过期，已从列表移除</string>
+    <string name="settings_cleanup_title">令牌库自动清理</string>
+    <string name="settings_cleanup_hint">后台按所选间隔自动删除已过期（超过 1 小时）的令牌记录；有效令牌不会删除。可设为关闭。</string>
+    <string-array name="cleanup_interval_options">
+        <item>关闭</item>
+        <item>每天</item>
+        <item>每周</item>
+        <item>每半个月</item>
+        <item>每月</item>
+    </string-array>
 </resources>

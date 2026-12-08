@@ -58,6 +58,11 @@ class CredentialStore(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_COPY, true)
         set(v) = prefs.edit().putBoolean(KEY_AUTO_COPY, v).apply()
 
+    /** 令牌库后台清理间隔（天）：0=关闭自动清理，默认 1 天。只清理已过期记录。 */
+    var cleanupIntervalDays: Int
+        get() = prefs.getInt(KEY_CLEANUP_DAYS, 1)
+        set(v) = prefs.edit().putInt(KEY_CLEANUP_DAYS, v).apply()
+
     fun save(appId: String, installationId: String, privateKeyPem: String) {
         prefs.edit()
             .putString(KEY_APP_ID, appId.trim())
@@ -79,5 +84,6 @@ class CredentialStore(context: Context) {
         private const val KEY_PERMISSIONS = "permissions"
         private const val KEY_GRANTED = "granted_permissions"
         private const val KEY_AUTO_COPY = "auto_copy_token"
+        private const val KEY_CLEANUP_DAYS = "cleanup_interval_days"
     }
 }

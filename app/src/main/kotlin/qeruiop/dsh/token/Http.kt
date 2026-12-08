@@ -27,6 +27,9 @@ object Http {
     fun postJson(url: String, headers: Map<String, String>, body: String): HttpResult =
         request("POST", url, headers, body)
 
+    fun delete(url: String, headers: Map<String, String>): HttpResult =
+        request("DELETE", url, headers, null)
+
     private fun request(
         method: String,
         url: String,

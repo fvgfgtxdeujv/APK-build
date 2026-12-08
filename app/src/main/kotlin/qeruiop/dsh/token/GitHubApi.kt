@@ -134,4 +134,14 @@ object GitHubApi {
         val expiresAt = root["expires_at"] as? String ?: ""
         return TokenResult(token, expiresAt)
     }
+
+    /**
+     * 用该 Installation Token 自身认证，撤销 / 销毁它。
+     * DELETE /installation/token：成功返回 204 No Content，令牌立即失效。
+     * 非 2xx 抛 HttpStatusException，由调用方提示。
+     */
+    fun revokeInstallationToken(token: String) {
+        val resp = Http.delete("$API/installation/token", tokenHeaders(token))
+        if (resp.status !in 200..299) throw HttpStatusException(resp)
+    }
 }

@@ -11,6 +11,9 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -74,6 +77,29 @@ class SettingsActivity : Activity() {
         autoCopySwitch = findViewById(R.id.switch_auto_copy)
         autoCopySwitch.isChecked = store.autoCopyToken
         autoCopySwitch.setOnCheckedChangeListener { _, checked -> store.autoCopyToken = checked }
+
+        // 令牌库自动清理间隔：关闭 / 每天 / 每周 / 每半个月 / 每月（对应天数值）
+        val cleanupDays = intArrayOf(0, 1, 7, 15, 30)
+        val cleanupSpinner = findViewById<Spinner>(R.id.spinner_cleanup)
+        val options = resources.getStringArray(R.array.cleanup_interval_options)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, options.toList())
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        cleanupSpinner.adapter = adapter
+        val current = cleanupDays.indexOf(store.cleanupIntervalDays)
+        cleanupSpinner.setSelection(if (current >= 0) current else 1)
+        cleanupSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(
+                parent: AdapterView<*>?,
+                view: View?,
+                position: Int,
+                id: Long
+            ) {
+                store.cleanupIntervalDays = cleanupDays[position]
+                CleanupScheduler.reschedule(this@SettingsActivity)
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
     }
 
     private fun pickKeyFile() {

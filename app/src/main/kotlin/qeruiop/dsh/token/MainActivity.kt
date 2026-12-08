@@ -41,6 +41,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         store = CredentialStore(this)
+        // 确保后台清理任务存在（首次安装 / 重启后 / 设置变更后都会校正）。
+        CleanupScheduler.reschedule(this)
 
         statusText = findViewById(R.id.text_status)
         repoContainer = findViewById(R.id.repo_container)
@@ -49,6 +51,9 @@ class MainActivity : Activity() {
 
         findViewById<Button>(R.id.btn_settings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<Button>(R.id.btn_token_library).setOnClickListener {
+            startActivity(Intent(this, TokenLibraryActivity::class.java))
         }
         loadBtn.setOnClickListener { loadRepos() }
         nextBtn.setOnClickListener { onNext() }
