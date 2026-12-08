@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string-array name="cleanup_interval_options">
-        <item>关闭自动清理</item>
-        <item>每天</item>
-        <item>每周</item>
-        <item>每半个月</item>
-        <item>每月</item>
-    </string-array>
+    <!-- 占位：cleanup_interval_options 已定义在 strings.xml，避免重复资源。 -->
 </resources>
