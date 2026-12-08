@@ -50,9 +50,25 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/btn_templates"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_btn_ghost"
+            android:minWidth="0dp"
+            android:minHeight="40dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_templates"
+            android:textAllCaps="false"
+            android:textColor="@color/tb_text"
+            android:textSize="12sp" />
+
+        <Button
             android:id="@+id/btn_token_library"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_btn_ghost"
             android:minWidth="0dp"
             android:minHeight="40dp"

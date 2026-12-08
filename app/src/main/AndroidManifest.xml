@@ -31,6 +31,22 @@
             android:exported="false"
             android:label="@string/token_library_title" />
 
+        <activity
+            android:name=".DebugLogActivity"
+            android:exported="false"
+            android:label="@string/debug_log_title" />
+
+        <activity
+            android:name=".TemplateLibraryActivity"
+            android:exported="false"
+            android:label="@string/template_library_title" />
+
+        <activity
+            android:name=".TemplateEditActivity"
+            android:exported="false"
+            android:label="@string/template_edit_title"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".CleanupJobService"
             android:exported="false"

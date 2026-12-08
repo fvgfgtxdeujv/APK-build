@@ -1,6 +1,7 @@
 package qeruiop.dsh.token
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -38,6 +40,7 @@ class PermissionActivity : Activity() {
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private lateinit var store: CredentialStore
+    private lateinit var tplStore: TemplateStore
 
     private lateinit var summaryText: TextView
     private lateinit var container: LinearLayout
@@ -56,6 +59,7 @@ class PermissionActivity : Activity() {
         setContentView(R.layout.activity_permission)
 
         store = CredentialStore(this)
+        tplStore = TemplateStore(this)
         repos = intent.getStringArrayListExtra(EXTRA_REPOS) ?: arrayListOf()
         granted = store.grantedPermissions
 
@@ -78,6 +82,8 @@ class PermissionActivity : Activity() {
         copyBtn.isEnabled = false
         copyBtn.setOnClickListener { copyToken() }
         genBtn.setOnClickListener { generateToken() }
+        findViewById<Button>(R.id.btn_apply_template).setOnClickListener { showApplyTemplateDialog() }
+        findViewById<Button>(R.id.btn_save_template).setOnClickListener { showSaveTemplateDialog() }
 
         if (granted.isEmpty()) {
             container.addView(TextView(this).apply {
@@ -278,6 +284,73 @@ class PermissionActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun showApplyTemplateDialog() {
+        val list = tplStore.list()
+        if (list.isEmpty()) {
+            Toast.makeText(this, R.string.template_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val names = list.map { it.name }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.template_apply)
+            .setItems(names) { _, which -> applyTemplate(list[which]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 套用模板：把模板权限回填到当前选择，并按安装实际权限裁剪（只读不能被写成读写）。 */
+    private fun applyTemplate(t: PermissionTemplate) {
+        for (perm in granted.keys) {
+            val g = granted[perm]
+            val wanted = t.permissions[perm] ?: "none"
+            val level = when {
+                g == null -> "none"
+                wanted == "write" && g != "write" -> "read"
+                else -> wanted
+            }
+            selection[perm] = level
+        }
+        store.permissions = selection
+        buildPermissionUi()
+        Toast.makeText(this, R.string.template_applied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showSaveTemplateDialog() {
+        if (granted.isEmpty()) {
+            Toast.makeText(this, R.string.template_need_perm, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.template_name_hint)
+            setSingleLine()
+        }
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(this@PermissionActivity, 20), 0, Ui.dp(this@PermissionActivity, 20), 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.template_save_current)
+            .setView(wrap)
+            .setPositiveButton(R.string.template_save) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty()) {
+                    Toast.makeText(this, R.string.template_need_name, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val perms = LinkedHashMap<String, String>()
+                for ((k, v) in selection) if (v != "none") perms[k] = v
+                if (perms.isEmpty()) {
+                    Toast.makeText(this, R.string.template_need_perm, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                tplStore.add(name, perms)
+                Toast.makeText(this, R.string.template_saved, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun copyToken() {

@@ -366,6 +366,19 @@
                     android:textColor="@color/tb_muted"
                     android:textIsSelectable="true"
                     android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btn_view_debug_log"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_btn_ghost"
+                    android:minHeight="44dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/debug_view_log"
+                    android:textAllCaps="false"
+                    android:textColor="@color/tb_text"
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout

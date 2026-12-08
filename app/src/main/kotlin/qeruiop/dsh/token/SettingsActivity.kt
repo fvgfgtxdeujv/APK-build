@@ -75,6 +75,9 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.btn_save).setOnClickListener { saveAndFinish() }
         findViewById<Button>(R.id.btn_cancel).setOnClickListener { finish() }
         probeBtn.setOnClickListener { probePermissions() }
+        findViewById<Button>(R.id.btn_view_debug_log).setOnClickListener {
+            startActivity(Intent(this, DebugLogActivity::class.java))
+        }
 
         autoCopySwitch = findViewById(R.id.switch_auto_copy)
         autoCopySwitch.isChecked = store.autoCopyToken

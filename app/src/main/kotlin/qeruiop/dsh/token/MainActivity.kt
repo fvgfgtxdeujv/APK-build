@@ -37,6 +37,9 @@ class MainActivity : Activity() {
     /** 当前列表里的仓库勾选框，选中即勾选（每行左侧小方框）。 */
     private val repoChecks = ArrayList<CheckBox>()
 
+    /** 进入界面时是否已自动拉取过仓库列表（避免每次 onResume 都重刷、清空已勾选）。 */
+    private var autoLoaded = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -55,6 +58,9 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btn_token_library).setOnClickListener {
             startActivity(Intent(this, TokenLibraryActivity::class.java))
         }
+        findViewById<Button>(R.id.btn_templates).setOnClickListener {
+            startActivity(Intent(this, TemplateLibraryActivity::class.java))
+        }
         loadBtn.setOnClickListener { loadRepos() }
         nextBtn.setOnClickListener { onNext() }
     }
@@ -62,6 +68,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshCredentialState()
+        // 进入界面即自动加载仓库列表（凭据齐全时）；只自动触发一次。
+        if (!autoLoaded && credsComplete()) {
+            autoLoaded = true
+            loadRepos()
+        }
     }
 
     override fun onDestroy() {

@@ -63,6 +63,40 @@
         android:paddingTop="8dp"
         android:paddingBottom="22dp">
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <Button
+                android:id="@+id/btn_apply_template"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_ghost"
+                android:minHeight="44dp"
+                android:stateListAnimator="@null"
+                android:text="@string/template_apply"
+                android:textAllCaps="false"
+                android:textColor="@color/tb_text"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_save_template"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_btn_ghost"
+                android:minHeight="44dp"
+                android:stateListAnimator="@null"
+                android:text="@string/template_save_current"
+                android:textAllCaps="false"
+                android:textColor="@color/tb_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/text_perm_token"
             android:layout_width="match_parent"
