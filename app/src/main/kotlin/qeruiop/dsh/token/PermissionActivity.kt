@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -53,10 +54,16 @@ class PermissionActivity : Activity() {
     private val selection = LinkedHashMap<String, String>()
     private val expanded = HashMap<String, Boolean>()
     private var lastToken: String? = null
+    private var lastExpiresAt = ""
+    private var lastReposText = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_permission)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
 
         store = CredentialStore(this)
         tplStore = TemplateStore(this)
@@ -251,10 +258,13 @@ class PermissionActivity : Activity() {
                     if (isFinishing) return@post
                     setBusy(false)
                     lastToken = result.token
+                    lastExpiresAt = result.expiresAt
+                    lastReposText = repos.joinToString(", ")
                     tokenText.visibility = View.VISIBLE
-                    tokenText.text = getString(R.string.token_display)
-                        .format(result.token, result.expiresAt, repos.joinToString(", "))
+                    renderToken()
                     copyBtn.isEnabled = true
+                    main.removeCallbacks(tick)
+                    main.postDelayed(tick, 60_000L)
                     // 记入令牌库（持久保存），供“令牌库”界面查看与手动销毁。
                     TokenStore.add(
                         this@PermissionActivity,
@@ -263,7 +273,8 @@ class PermissionActivity : Activity() {
                             result.expiresAt,
                             System.currentTimeMillis(),
                             repos.toList(),
-                            permissions.toMap()
+                            permissions.toMap(),
+                            store.currentAccountId
                         )
                     )
                     // 生成后自动复制到剪贴板（设置里可关闭）；失败则仅提示，Token 仍显示在界面。
@@ -380,4 +391,32 @@ class PermissionActivity : Activity() {
     }
 
     private fun dp(n: Int): Int = (n * resources.displayMetrics.density).toInt()
+
+    private val tick = object : Runnable {
+        override fun run() {
+            renderToken()
+            main.postDelayed(this, 60_000L)
+        }
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(tick)
+        super.onDestroy()
+    }
+
+    private fun renderToken() {
+        val token = lastToken ?: return
+        if (lastExpiresAt.isEmpty()) return
+        val mins = remainingMinutes(lastExpiresAt)
+        val base = getString(R.string.token_display).format(token, lastExpiresAt, lastReposText)
+        val remain = if (mins <= 0) getString(R.string.token_expired)
+        else getString(R.string.token_remaining, mins)
+        tokenText.text = base + "\n" + remain
+    }
+
+    private fun remainingMinutes(expiresAt: String): Long {
+        val probe = TokenRecord("", expiresAt, System.currentTimeMillis(), emptyList(), emptyMap(), "")
+        val diff = TokenStore.expiryMillis(probe) - System.currentTimeMillis()
+        return if (diff <= 0) 0 else (diff + 59_999) / 60_000
+    }
 }

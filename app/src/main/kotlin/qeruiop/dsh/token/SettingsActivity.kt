@@ -1,6 +1,7 @@
 package qeruiop.dsh.token
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -56,6 +58,7 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         store = CredentialStore(this)
+        buildAccountCard()
 
         appIdEdit = findViewById(R.id.edit_app_id)
         installationIdEdit = findViewById(R.id.edit_installation_id)
@@ -64,9 +67,14 @@ class SettingsActivity : Activity() {
         probeStatus = findViewById(R.id.text_probe_status)
         permissionContainer = findViewById(R.id.permission_container)
 
-        appIdEdit.setText(store.appId)
-        installationIdEdit.setText(store.installationId)
-        keyEdit.setText(store.privateKeyPem)
+        // 已保存的凭据不再明文回显，统一显示为占位符 xxx。
+        // 输入框留空 = 沿用已保存值；填写内容 = 覆盖。
+        appIdEdit.setText("")
+        installationIdEdit.setText("")
+        keyEdit.setText("")
+        if (store.appId.isNotBlank()) appIdEdit.hint = MASK
+        if (store.installationId.isNotBlank()) installationIdEdit.hint = MASK
+        if (store.privateKeyPem.isNotBlank()) keyEdit.hint = MASK
 
         // 恢复上次的权限选择
         selection.putAll(store.permissions)
@@ -158,9 +166,10 @@ class SettingsActivity : Activity() {
 
     /** 校验凭据输入，返回 (appId, installationId, pem) 或 null。 */
     private fun validatedCreds(): Triple<String, String, String>? {
-        val appId = appIdEdit.text.toString().trim()
-        val installationId = installationIdEdit.text.toString().trim()
-        val pem = keyEdit.text.toString().trim()
+        // 留空表示不修改，沿用已保存的值。
+        val appId = appIdEdit.text.toString().trim().ifEmpty { store.appId }
+        val installationId = installationIdEdit.text.toString().trim().ifEmpty { store.installationId }
+        val pem = keyEdit.text.toString().trim().ifEmpty { store.privateKeyPem }
 
         if (appId.isEmpty() || !appId.all { it.isDigit() }) {
             toast(getString(R.string.settings_invalid_app_id))
@@ -327,7 +336,62 @@ class SettingsActivity : Activity() {
     }
 
     companion object {
+        private const val MASK = "xxx"
         private const val REQ_PICK_KEY = 1001
         private val LEVELS = listOf("none", "read", "write")
+    }
+
+    private fun buildAccountCard() {
+        val content = findViewById<ViewGroup>(android.R.id.content)
+        val root = content.getChildAt(0) as? LinearLayout ?: return
+        val card = Ui.card(this)
+        card.addView(Ui.text(this, "账户", 16f, Ui.TEXT, true))
+        card.addView(Ui.text(this, "当前：" + store.current().label, 13f, Ui.MUTED))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, Ui.dp(this@SettingsActivity, 8), 0, 0)
+        }
+        val addBtn = Ui.primary(this, "新建账户")
+        addBtn.setOnClickListener { showAddAccountDialog() }
+        val delBtn = Ui.danger(this, "删除当前")
+        delBtn.setOnClickListener { confirmDeleteAccount() }
+        row.addView(addBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        lp.marginStart = Ui.dp(this, 8)
+        row.addView(delBtn, lp)
+        card.addView(row)
+        root.addView(card, 1)
+    }
+
+    private fun showAddAccountDialog() {
+        val input = EditText(this).apply {
+            hint = "账户名称（可留空）"
+            setSingleLine()
+        }
+        AlertDialog.Builder(this)
+            .setTitle("新建账户")
+            .setView(input)
+            .setPositiveButton("创建") { _, _ ->
+                store.addAccount(input.text.toString().trim())
+                recreate()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun confirmDeleteAccount() {
+        if (store.accountList().size <= 1) {
+            Toast.makeText(this, "至少保留一个账户", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("删除当前账户")
+            .setMessage("将删除当前账户及其权限选择、令牌记录，且不可恢复。确定删除？")
+            .setPositiveButton("删除") { _, _ ->
+                store.removeAccount(store.currentAccountId)
+                recreate()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 }

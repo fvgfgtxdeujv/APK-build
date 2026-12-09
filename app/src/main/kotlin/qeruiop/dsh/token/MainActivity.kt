@@ -5,23 +5,29 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Gravity
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * 主界面：选择具体仓库 → 点“下一个”进入权限选择界面。
+ * 主界面：账户切换 + 仓库搜索/过滤 + 勾选具体仓库 → “下一个”进入权限选择。
  *
  * 规则（用户要求）：
- *  - 只能勾选具体仓库，至少勾选 1 个；
- *  - 没有“全选”，也不能一个都不选；
- *  - 不提供“全部仓库”全局 Token；
- *  - 仓库选好后，点右侧“下一个”进入权限选择界面。
+ *  - 只能勾选具体仓库，至少勾选 1 个；没有“全选”，也不能一个都不选；
+ *  - 顶部可下拉切换账户（多套 App 凭据）；
+ *  - 仓库支持按名称搜索，并可按“仅私有 / 仅公开”过滤；
+ *  - 每个账户各自记住上次勾选的仓库。
  */
 class MainActivity : Activity() {
 
@@ -33,18 +39,22 @@ class MainActivity : Activity() {
     private lateinit var repoContainer: LinearLayout
     private lateinit var loadBtn: Button
     private lateinit var nextBtn: Button
+    private lateinit var searchEdit: EditText
+    private lateinit var filterSpinner: Spinner
+    private lateinit var accountSpinner: Spinner
 
-    /** 当前列表里的仓库勾选框，选中即勾选（每行左侧小方框）。 */
     private val repoChecks = ArrayList<CheckBox>()
-
-    /** 进入界面时是否已自动拉取过仓库列表（避免每次 onResume 都重刷、清空已勾选）。 */
+    private var allRepos: List<GitHubApi.Repo> = emptyList()
     private var autoLoaded = false
+    private var suppressAccount = false
+
+    /** 仓库可见性过滤：0 全部，1 仅私有，2 仅公开。 */
+    private var filterMode = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         store = CredentialStore(this)
-        // 确保后台清理任务存在（首次安装 / 重启后 / 设置变更后都会校正）。
         CleanupScheduler.reschedule(this)
 
         statusText = findViewById(R.id.text_status)
@@ -63,49 +73,149 @@ class MainActivity : Activity() {
         }
         loadBtn.setOnClickListener { loadRepos() }
         nextBtn.setOnClickListener { onNext() }
+
+        setupAccountBar()
+        setupRepoFilters()
     }
 
     override fun onResume() {
         super.onResume()
+        refreshAccountSpinner()
         refreshCredentialState()
-        // 进入界面即自动加载仓库列表（凭据齐全时）；只自动触发一次。
         if (!autoLoaded && credsComplete()) {
             autoLoaded = true
             loadRepos()
         }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        io.shutdownNow()
+    // ---------- 账户切换 ----------
+
+    private fun setupAccountBar() {
+        val settingsBtn = findViewById<Button>(R.id.btn_settings)
+        val topRow = settingsBtn.parent as? LinearLayout ?: return
+        accountSpinner = Spinner(this).apply {
+            background = null
+            minimumWidth = Ui.dp(this@MainActivity, 70)
+        }
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        lp.marginEnd = Ui.dp(this, 4)
+        topRow.addView(accountSpinner, 0, lp)
+        accountSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                if (suppressAccount) return
+                val accounts = store.accountList()
+                if (position !in accounts.indices) return
+                val target = accounts[position]
+                if (target.id == store.currentAccountId) return
+                store.currentAccountId = target.id
+                autoLoaded = false
+                allRepos = emptyList()
+                repoContainer.removeAllViews()
+                repoChecks.clear()
+                refreshCredentialState()
+                if (credsComplete()) {
+                    autoLoaded = true
+                    loadRepos()
+                }
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
     }
 
-    private fun credsComplete(): Boolean =
-        store.appId.isNotBlank() && store.installationId.isNotBlank() && store.privateKeyPem.isNotBlank()
+    private fun refreshAccountSpinner() {
+        if (!::accountSpinner.isInitialized) return
+        val accounts = store.accountList()
+        val labels = accounts.map { it.label }
+        suppressAccount = true
+        accountSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, labels
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        val idx = accounts.indexOfFirst { it.id == store.currentAccountId }
+        if (idx >= 0) accountSpinner.setSelection(idx)
+        suppressAccount = false
+    }
+
+    // ---------- 仓库搜索 / 过滤 ----------
+
+    private fun setupRepoFilters() {
+        val scroll = repoContainer.parent as? android.view.ViewGroup ?: return
+        val page = scroll.parent as? LinearLayout ?: return
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 4), Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 4))
+        }
+        searchEdit = EditText(this).apply {
+            hint = "搜索仓库"
+            setSingleLine()
+            textSize = 14f
+            setTextColor(Ui.TEXT)
+            setHintTextColor(Ui.MUTED)
+            background = resources.getDrawable(R.drawable.bg_input)
+            setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    renderRepos()
+                }
+            })
+        }
+        row.addView(searchEdit, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        filterSpinner = Spinner(this).apply {
+            minimumWidth = Ui.dp(this@MainActivity, 96)
+        }
+        filterSpinner.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, listOf("全部", "仅私有", "仅公开")
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        filterSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                filterMode = position
+                renderRepos()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        val flp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        flp.marginStart = Ui.dp(this, 8)
+        row.addView(filterSpinner, flp)
+
+        // 插到 ScrollView 之前（属于同一个纵向 LinearLayout）。
+        val idx = page.indexOfChild(scroll)
+        page.addView(row, idx, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    }
+
+    // ---------- 基础状态 ----------
 
     private fun refreshCredentialState() {
         val ok = credsComplete()
         statusText.text = if (ok)
-            getString(R.string.status_ready, store.appId, store.installationId)
+            getString(R.string.status_ready, MASK, MASK)
         else
             getString(R.string.status_need_config)
         loadBtn.isEnabled = ok
     }
 
+    private fun credsComplete(): Boolean =
+        store.appId.isNotBlank() && store.installationId.isNotBlank() && store.privateKeyPem.isNotBlank()
+
     private fun setBusy(busy: Boolean) {
         loadBtn.isEnabled = !busy && credsComplete()
-        loadBtn.text = getString(if (busy) R.string.status_loading else R.string.btn_load_repos)
+        loadBtn.text = getString(if (busy) R.string.btn_loading else R.string.btn_load_repos)
     }
 
     private fun loadRepos() {
         if (!credsComplete()) {
-            Toast.makeText(this, R.string.status_need_config, Toast.LENGTH_LONG).show()
+            statusText.text = getString(R.string.status_need_config)
             return
         }
         val appId = store.appId
         val installationId = store.installationId
         val pem = store.privateKeyPem
-
         setBusy(true)
         io.execute {
             try {
@@ -126,15 +236,36 @@ class MainActivity : Activity() {
     }
 
     private fun populateRepos(list: List<GitHubApi.Repo>) {
+        allRepos = list
+        renderRepos()
+    }
+
+    private fun renderRepos() {
         repoContainer.removeAllViews()
         repoChecks.clear()
-        if (list.isEmpty()) {
+        if (allRepos.isEmpty()) {
             statusText.text = getString(R.string.status_repos_empty)
             return
         }
-        statusText.text = getString(R.string.status_repos_loaded, list.size)
-        val pad = (8 * resources.displayMetrics.density).toInt()
-        for ((index, repo) in list.withIndex()) {
+        val q = if (::searchEdit.isInitialized) searchEdit.text.toString().trim().lowercase() else ""
+        val filtered = allRepos.filter { r ->
+            val okName = q.isEmpty() ||
+                r.fullName.lowercase().contains(q) ||
+                r.name.lowercase().contains(q)
+            val okVis = when (filterMode) {
+                1 -> r.private
+                2 -> !r.private
+                else -> true
+            }
+            okName && okVis
+        }
+        statusText.text = getString(R.string.status_repos_loaded, filtered.size)
+        if (filtered.isEmpty()) {
+            statusText.text = getString(R.string.status_no_matching_repo)
+            return
+        }
+        val remembered = store.lastRepos.toHashSet()
+        for ((index, repo) in filtered.withIndex()) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -144,6 +275,7 @@ class MainActivity : Activity() {
             }
             val cb = CheckBox(this).apply {
                 tag = repo.fullName
+                isChecked = remembered.contains(repo.fullName)
                 setPadding(0, 0, Ui.dp(this@MainActivity, 12), 0)
             }
             val meta = LinearLayout(this).apply {
@@ -156,7 +288,7 @@ class MainActivity : Activity() {
             row.setOnClickListener { cb.isChecked = !cb.isChecked }
             repoChecks.add(cb)
             repoContainer.addView(row)
-            if (index < list.size - 1) repoContainer.addView(Ui.divider(this))
+            if (index < filtered.size - 1) repoContainer.addView(Ui.divider(this))
         }
     }
 
@@ -172,6 +304,8 @@ class MainActivity : Activity() {
             Toast.makeText(this, R.string.error_no_repo_selected, Toast.LENGTH_SHORT).show()
             return
         }
+        // 记住该账户上次勾选的仓库。
+        store.lastRepos = selected
         val intent = Intent(this, PermissionActivity::class.java)
         intent.putStringArrayListExtra(PermissionActivity.EXTRA_REPOS, selected)
         startActivity(intent)
@@ -179,6 +313,10 @@ class MainActivity : Activity() {
 
     private fun describeError(e: Exception): String = when (e) {
         is HttpStatusException -> "HTTP ${e.result.status}\n${e.result.body}"
-        else -> e.message ?: e.javaClass.simpleName
+        else -> e.message ?: e.toString()
+    }
+
+    companion object {
+        private const val MASK = "xxx"
     }
 }

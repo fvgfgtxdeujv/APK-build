@@ -10,6 +10,7 @@
 
     <string name="btn_settings">设置</string>
     <string name="btn_load_repos">加载仓库列表</string>
+    <string name="btn_loading">加载中…</string>
     <string name="btn_generate">生成 Token</string>
     <string name="btn_next">下一个</string>
     <string name="btn_copy">复制 Token</string>
@@ -125,4 +126,7 @@
     <string name="debug_log_refresh">刷新</string>
     <string name="debug_log_copy">复制全部</string>
     <string name="debug_log_copied">日志已复制</string>
+    <string name="token_remaining">剩余有效期：%1$d 分钟</string>
+    <string name="token_expired">已过期</string>
+    <string name="status_no_matching_repo">没有匹配的仓库</string>
 </resources>

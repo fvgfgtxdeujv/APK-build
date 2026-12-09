@@ -16,7 +16,9 @@ data class TokenRecord(
     val expiresAt: String,
     val createdAt: Long,
     val repositories: List<String>,
-    val permissions: Map<String, String>
+    val permissions: Map<String, String>,
+    /** 归属账户 id；令牌库按当前账户隔离显示。 */
+    val accountId: String = ""
 )
 
 /**
@@ -48,7 +50,8 @@ object TokenStore {
             (m["permissions"] as? Map<*, *>)?.forEach { (k, v) ->
                 if (k is String && v is String) perms[k] = v
             }
-            out.add(TokenRecord(token, expiresAt, createdAt, repos, perms))
+            val accountId = m["account_id"] as? String ?: ""
+            out.add(TokenRecord(token, expiresAt, createdAt, repos, perms, accountId))
         }
         return out
     }
@@ -60,7 +63,8 @@ object TokenStore {
                 "expires_at" to r.expiresAt,
                 "created_at" to r.createdAt,
                 "repositories" to r.repositories,
-                "permissions" to r.permissions
+                "permissions" to r.permissions,
+                "account_id" to r.accountId
             )
         }
         prefs(context).edit().putString(KEY_LIBRARY, Json.dumps(arr)).apply()
@@ -98,6 +102,15 @@ object TokenStore {
      * 定期清理：删除所有已过期（超过 1 小时）的记录，保留仍有效的。
      * 返回被删除的条数。纯本地操作，不调用网络。
      */
+    /** 只取某个账户的令牌，且把历史无归属的记录归到第一个账户。 */
+    fun forAccount(context: Context, accountId: String): MutableList<TokenRecord> {
+        val all = load(context)
+        val hasLegacy = all.any { it.accountId.isBlank() }
+        return all.filter {
+            it.accountId == accountId || (it.accountId.isBlank() && hasLegacy && accountId == "acc1")
+        }.toMutableList()
+    }
+
     fun pruneExpired(context: Context): Int {
         val list = load(context)
         val now = System.currentTimeMillis()

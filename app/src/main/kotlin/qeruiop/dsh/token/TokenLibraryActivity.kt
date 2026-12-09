@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.view.WindowManager
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -38,10 +39,15 @@ class TokenLibraryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_token_library)
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
         container = findViewById(R.id.token_container)
         emptyText = findViewById(R.id.text_token_empty)
         findViewById<Button>(R.id.btn_back).setOnClickListener { finish() }
         refresh()
+        main.postDelayed(tick, 60_000L)
     }
 
     override fun onResume() {
@@ -55,7 +61,7 @@ class TokenLibraryActivity : Activity() {
     }
 
     private fun refresh() {
-        val list = TokenStore.load(this)
+        val list = TokenStore.forAccount(this, CredentialStore(this).currentAccountId)
         container.removeAllViews()
         emptyText.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
         val now = System.currentTimeMillis()
@@ -107,6 +113,8 @@ class TokenLibraryActivity : Activity() {
 
         val meta = TextView(this).apply {
             text = getString(R.string.token_library_expires, fmtTime(expiryMillis(r))) + "\n" +
+                (if (expired) getString(R.string.token_expired)
+                 else getString(R.string.token_remaining, remainingMinutes(r, now))) + "\n" +
                 getString(
                     R.string.token_library_repos,
                     if (r.repositories.isEmpty()) "-" else r.repositories.joinToString(", ")
@@ -165,5 +173,22 @@ class TokenLibraryActivity : Activity() {
             return "HTTP ${e.result.status}" + if (body.isBlank()) "" else ": $body"
         }
         return e.message ?: e.javaClass.simpleName
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            refresh()
+            main.postDelayed(this, 60_000L)
+        }
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacks(tick)
+        super.onDestroy()
+    }
+
+    private fun remainingMinutes(r: TokenRecord, now: Long): Long {
+        val diff = expiryMillis(r) - now
+        return if (diff <= 0) 0 else (diff + 59_999) / 60_000
     }
 }
