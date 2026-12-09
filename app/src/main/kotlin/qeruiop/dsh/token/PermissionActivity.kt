@@ -104,6 +104,7 @@ class PermissionActivity : Activity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(tick)
         super.onDestroy()
         io.shutdownNow()
     }
@@ -397,11 +398,6 @@ class PermissionActivity : Activity() {
             renderToken()
             main.postDelayed(this, 60_000L)
         }
-    }
-
-    override fun onDestroy() {
-        main.removeCallbacks(tick)
-        super.onDestroy()
     }
 
     private fun renderToken() {

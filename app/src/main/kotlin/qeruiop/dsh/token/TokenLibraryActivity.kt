@@ -56,6 +56,7 @@ class TokenLibraryActivity : Activity() {
     }
 
     override fun onDestroy() {
+        main.removeCallbacks(tick)
         super.onDestroy()
         io.shutdownNow()
     }
@@ -180,11 +181,6 @@ class TokenLibraryActivity : Activity() {
             refresh()
             main.postDelayed(this, 60_000L)
         }
-    }
-
-    override fun onDestroy() {
-        main.removeCallbacks(tick)
-        super.onDestroy()
     }
 
     private fun remainingMinutes(r: TokenRecord, now: Long): Long {
