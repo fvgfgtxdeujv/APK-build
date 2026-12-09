@@ -3,32 +3,42 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:gravity="top"
     android:background="@color/tb_bg">
 
+    <!-- 顶部：账户下拉 + 品牌 + 入口按钮 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="6dp">
+
+        <Spinner
+            android:id="@+id/account_spinner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="64dp"
+            android:background="@null" />
 
         <TextView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_logo"
             android:gravity="center"
             android:text="◆"
             android:textColor="#FFFFFF"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="10dp"
             android:orientation="vertical">
 
             <TextView
@@ -37,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/main_title"
                 android:textColor="@color/tb_text"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -46,7 +56,7 @@
                 android:layout_marginTop="2dp"
                 android:text="GitHub App · 安装令牌"
                 android:textColor="@color/tb_muted"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <Button
@@ -55,9 +65,9 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_btn_ghost"
             android:minWidth="0dp"
-            android:minHeight="40dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:minHeight="38dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:stateListAnimator="@null"
             android:text="@string/btn_templates"
             android:textAllCaps="false"
@@ -68,12 +78,12 @@
             android:id="@+id/btn_token_library"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_ghost"
             android:minWidth="0dp"
-            android:minHeight="40dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:minHeight="38dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:stateListAnimator="@null"
             android:text="@string/btn_token_library"
             android:textAllCaps="false"
@@ -84,12 +94,12 @@
             android:id="@+id/btn_settings"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="6dp"
             android:background="@drawable/bg_btn_ghost"
             android:minWidth="0dp"
-            android:minHeight="40dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
+            android:minHeight="38dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
             android:stateListAnimator="@null"
             android:text="@string/btn_settings"
             android:textAllCaps="false"
@@ -97,6 +107,7 @@
             android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- 状态 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -119,6 +130,7 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- 选择仓库 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -126,13 +138,11 @@
         android:gravity="center_vertical"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="10dp">
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="选择仓库"
             android:textColor="@color/tb_text"
             android:textSize="15sp"
@@ -142,9 +152,12 @@
             android:id="@+id/btn_load_repos"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
             android:background="@drawable/bg_btn_ghost"
             android:minWidth="0dp"
-            android:minHeight="40dp"
+            android:minHeight="38dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:stateListAnimator="@null"
             android:text="@string/btn_load_repos"
             android:textAllCaps="false"
@@ -152,6 +165,41 @@
             android:textSize="12.5sp" />
     </LinearLayout>
 
+    <!-- 搜索 / 过滤 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="8dp">
+
+        <EditText
+            android:id="@+id/edit_search"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_input"
+            android:hint="搜索仓库"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:singleLine="true"
+            android:textColor="@color/tb_text"
+            android:textColorHint="@color/tb_muted"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/spinner_filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:minWidth="92dp" />
+    </LinearLayout>
+
+    <!-- 仓库列表 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -159,6 +207,7 @@
         android:fillViewport="true"
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
+        android:paddingTop="8dp"
         android:clipToPadding="false">
 
         <LinearLayout
@@ -170,6 +219,7 @@
             android:padding="14dp" />
     </ScrollView>
 
+    <!-- 下一步 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

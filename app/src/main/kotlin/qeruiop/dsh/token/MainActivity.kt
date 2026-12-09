@@ -74,6 +74,9 @@ class MainActivity : Activity() {
         loadBtn.setOnClickListener { loadRepos() }
         nextBtn.setOnClickListener { onNext() }
 
+        accountSpinner = findViewById(R.id.account_spinner)
+        searchEdit = findViewById(R.id.edit_search)
+        filterSpinner = findViewById(R.id.spinner_filter)
         setupAccountBar()
         setupRepoFilters()
     }
@@ -91,18 +94,6 @@ class MainActivity : Activity() {
     // ---------- 账户切换 ----------
 
     private fun setupAccountBar() {
-        val settingsBtn = findViewById<Button>(R.id.btn_settings)
-        val topRow = settingsBtn.parent as? LinearLayout ?: return
-        accountSpinner = Spinner(this).apply {
-            background = null
-            minimumWidth = Ui.dp(this@MainActivity, 70)
-        }
-        val lp = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
-        lp.marginEnd = Ui.dp(this, 4)
-        topRow.addView(accountSpinner, 0, lp)
         accountSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
                 if (suppressAccount) return
@@ -142,33 +133,13 @@ class MainActivity : Activity() {
     // ---------- 仓库搜索 / 过滤 ----------
 
     private fun setupRepoFilters() {
-        val scroll = repoContainer.parent as? android.view.ViewGroup ?: return
-        val page = scroll.parent as? LinearLayout ?: return
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 4), Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 4))
-        }
-        searchEdit = EditText(this).apply {
-            hint = "搜索仓库"
-            setSingleLine()
-            textSize = 14f
-            setTextColor(Ui.TEXT)
-            setHintTextColor(Ui.MUTED)
-            background = resources.getDrawable(R.drawable.bg_input)
-            setPadding(Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8), Ui.dp(this@MainActivity, 12), Ui.dp(this@MainActivity, 8))
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                override fun afterTextChanged(s: Editable?) {
-                    renderRepos()
-                }
-            })
-        }
-        row.addView(searchEdit, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        filterSpinner = Spinner(this).apply {
-            minimumWidth = Ui.dp(this@MainActivity, 96)
-        }
+        searchEdit.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                renderRepos()
+            }
+        })
         filterSpinner.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_item, listOf("全部", "仅私有", "仅公开")
         ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
@@ -180,13 +151,6 @@ class MainActivity : Activity() {
 
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
-        val flp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        flp.marginStart = Ui.dp(this, 8)
-        row.addView(filterSpinner, flp)
-
-        // 插到 ScrollView 之前（属于同一个纵向 LinearLayout）。
-        val idx = page.indexOfChild(scroll)
-        page.addView(row, idx, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     }
 
     // ---------- 基础状态 ----------
