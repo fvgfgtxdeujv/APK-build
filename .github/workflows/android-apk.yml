@@ -50,9 +50,29 @@ jobs:
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Upload release (R8) artifact
+      - name: Sign release APK
+        working-directory: src
+        env:
+          KS_PASS: 'xVtB5-DOCLkzgGdzcqzItS0O'
+        run: |
+          set -euo pipefail
+          BT="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          ALIGN="$ANDROID_HOME/build-tools/$BT/zipalign"
+          SIGNER="$ANDROID_HOME/build-tools/$BT/apksigner"
+          "$ALIGN" -p -f 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "$SIGNER" sign \
+            --ks signing/release.p12 --ks-type PKCS12 \
+            --ks-key-alias tokenbroker \
+            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+            --out app/build/outputs/apk/release/app-release-signed.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "$SIGNER" verify --verbose app/build/outputs/apk/release/app-release-signed.apk | head -20
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
-          name: app-release-unsigned-apk
-          path: src/app/build/outputs/apk/release/*.apk
+          name: app-release-signed-apk
+          path: src/app/build/outputs/apk/release/app-release-signed.apk
           if-no-files-found: error
