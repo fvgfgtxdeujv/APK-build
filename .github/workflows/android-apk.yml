@@ -50,10 +50,20 @@ jobs:
         working-directory: src
         run: gradle assembleRelease --no-daemon --stacktrace
 
+      - name: Restore signing keystore
+        working-directory: src
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p signing
+          printf '%s' "$KEYSTORE_B64" | base64 -d > signing/release.p12
+
       - name: Sign release APK
         working-directory: src
         env:
-          KS_PASS: 'xVtB5-DOCLkzgGdzcqzItS0O'
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           BT="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
@@ -65,7 +75,7 @@ jobs:
           "$SIGNER" sign \
             --ks signing/release.p12 --ks-type PKCS12 \
             --ks-key-alias tokenbroker \
-            --ks-pass env:KS_PASS --key-pass env:KS_PASS \
+            --ks-pass env:KS_PASS --key-pass env:KEY_PASS \
             --out app/build/outputs/apk/release/app-release-signed.apk \
             app/build/outputs/apk/release/app-release-aligned.apk
           "$SIGNER" verify --verbose app/build/outputs/apk/release/app-release-signed.apk | head -20
