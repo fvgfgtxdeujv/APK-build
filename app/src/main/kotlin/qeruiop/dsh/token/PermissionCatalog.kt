@@ -39,8 +39,49 @@ object PermissionCatalog {
         "packages" to "软件包",
         "members" to "组织成员",
         "organization_administration" to "组织管理",
-        "repository_hooks" to "Webhook"
+        "repository_hooks" to "Webhook",
+        "statuses" to "状态检查",
+        "codespaces" to "代码空间（Codespaces）",
+        "agent_tasks" to "代理任务",
+        "discussions" to "讨论（Discussions）",
+        "attestations" to "证明（Attestations）",
+        "code_quality" to "代码质量",
+        "merge_queues" to "合并队列",
+        "agent_secrets" to "代理机密",
+        "agent_variables" to "代理变量",
+        "security_events" to "安全事件",
+        "actions_variables" to "Actions 变量",
+        "artifact_metadata" to "构建产物元数据",
+        "codespaces_secrets" to "Codespaces 机密",
+        "dependabot_secrets" to "Dependabot 机密",
+        "codespaces_metadata" to "Codespaces 元数据",
+        "repository_creation" to "仓库创建",
+        "repository_projects" to "仓库项目",
+        "vulnerability_alerts" to "漏洞警报",
+        "repository_advisories" to "仓库安全公告",
+        "copilot_agent_settings" to "Copilot 代理设置",
+        "secret_scanning_alerts" to "机密扫描警报",
+        "installation_repositories" to "安装仓库",
+        "license_compliance_alerts" to "许可证合规警报",
+        "repository_license_policy" to "仓库许可证策略",
+        "codespaces_lifecycle_admin" to "Codespaces 生命周期管理",
+        "repository_custom_properties" to "仓库自定义属性",
+        "secret_scanning_bypass_requests" to "机密扫描绕过请求",
+        "repo_secret_scanning_dismissal_requests" to "仓库机密扫描忽略请求"
     )
+
+    /** 内置分类覆盖的全部权限名。 */
+    private val known: Set<String> = categories.flatMap { it.perms }.toSet()
+
+    /**
+     * 按“已授予权限”返回分类：
+     * 内置 17 个按原分类显示；其余已授予但未内置的权限统一放进“其他权限”，
+     * 避免 GitHub 上开了更多权限、App 里却完全不显示。
+     */
+    fun categoriesFor(granted: Map<String, String>): List<Category> {
+        val extra = granted.keys.filter { it !in known }.sorted()
+        return if (extra.isEmpty()) categories else categories + Category("其他权限", extra)
+    }
 
     fun name(perm: String): String = names[perm] ?: perm
 }

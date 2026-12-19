@@ -67,14 +67,11 @@ class SettingsActivity : Activity() {
         probeStatus = findViewById(R.id.text_probe_status)
         permissionContainer = findViewById(R.id.permission_container)
 
-        // 已保存的凭据不再明文回显，统一显示为占位符 xxx。
-        // 输入框留空 = 沿用已保存值；填写内容 = 覆盖。
-        appIdEdit.setText("")
-        installationIdEdit.setText("")
-        keyEdit.setText("")
-        if (store.appId.isNotBlank()) appIdEdit.hint = MASK
-        if (store.installationId.isNotBlank()) installationIdEdit.hint = MASK
-        if (store.privateKeyPem.isNotBlank()) keyEdit.hint = MASK
+        // 已保存的凭据不回显明文：显示“前 3 位 + xxx”作为已填写提示。
+        // 保持该掩码原样保存 = 沿用已保存值；改成别的内容 = 覆盖。
+        appIdEdit.setText(maskValue(store.appId))
+        installationIdEdit.setText(maskValue(store.installationId))
+        keyEdit.setText(maskValue(store.privateKeyPem))
 
         // 恢复上次的权限选择
         selection.putAll(store.permissions)
@@ -166,10 +163,13 @@ class SettingsActivity : Activity() {
 
     /** 校验凭据输入，返回 (appId, installationId, pem) 或 null。 */
     private fun validatedCreds(): Triple<String, String, String>? {
-        // 留空表示不修改，沿用已保存的值。
-        val appId = appIdEdit.text.toString().trim().ifEmpty { store.appId }
-        val installationId = installationIdEdit.text.toString().trim().ifEmpty { store.installationId }
-        val pem = keyEdit.text.toString().trim().ifEmpty { store.privateKeyPem }
+        // 掩码原样或留空都表示沿用已保存值。
+        val appText = appIdEdit.text.toString().trim()
+        val instText = installationIdEdit.text.toString().trim()
+        val keyText = keyEdit.text.toString().trim()
+        val appId = if (appText.isEmpty() || appText == maskValue(store.appId)) store.appId else appText
+        val installationId = if (instText.isEmpty() || instText == maskValue(store.installationId)) store.installationId else instText
+        val pem = if (keyText.isEmpty() || keyText == maskValue(store.privateKeyPem)) store.privateKeyPem else keyText
 
         if (appId.isEmpty() || !appId.all { it.isDigit() }) {
             toast(getString(R.string.settings_invalid_app_id))
@@ -222,7 +222,7 @@ class SettingsActivity : Activity() {
         val stale = selection.keys.filter { !granted.containsKey(it) }
         for (k in stale) selection.remove(k)
 
-        for (perm in Presets.VALID_GITHUB_PERMS) {
+        for (perm in granted.keys) {
             val g = granted[perm] ?: continue
             val sel = selection[perm] ?: "none"
             val fixed = if (g == "read" && sel == "write") "read" else sel
@@ -331,12 +331,14 @@ class SettingsActivity : Activity() {
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
+    /** 已保存值回显：前 3 位 + xxx（避免看起来像没填）。 */
+    private fun maskValue(s: String): String = if (s.isBlank()) "" else s.take(3) + "xxx"
+
     private fun toast(msg: String) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
-        private const val MASK = "xxx"
         private const val REQ_PICK_KEY = 1001
         private val LEVELS = listOf("none", "read", "write")
     }

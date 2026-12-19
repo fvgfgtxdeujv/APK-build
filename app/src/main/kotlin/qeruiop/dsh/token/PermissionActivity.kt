@@ -77,7 +77,8 @@ class PermissionActivity : Activity() {
         copyBtn = findViewById(R.id.btn_perm_copy)
 
         val repoLines = if (repos.isEmpty()) "（未选择仓库）" else repos.joinToString("\n") { "· $it" }
-        summaryText.text = getString(R.string.perm_repo_selected) + "（" + repos.size + "）：\n" + repoLines
+        summaryText.text = getString(R.string.perm_repo_selected) + "（" + repos.size + "）：\n" + repoLines +
+            "\n已授予权限：" + granted.size + " 项"
 
         // 初始化选择：沿用上次保存的选择；未出现的默认“禁止”。
         val saved = store.permissions
@@ -112,7 +113,7 @@ class PermissionActivity : Activity() {
     private fun buildPermissionUi() {
         container.removeAllViews()
         container.addView(Ui.hint(this, getString(R.string.perm_tap_hint)))
-        for (cat in PermissionCatalog.categories) {
+        for (cat in PermissionCatalog.categoriesFor(granted)) {
             container.addView(Ui.category(this, cat.title))
             val card = Ui.card(this)
             for (perm in cat.perms) card.addView(buildPermRow(perm))

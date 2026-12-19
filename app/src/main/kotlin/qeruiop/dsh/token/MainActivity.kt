@@ -158,7 +158,7 @@ class MainActivity : Activity() {
     private fun refreshCredentialState() {
         val ok = credsComplete()
         statusText.text = if (ok)
-            getString(R.string.status_ready, MASK, MASK)
+            getString(R.string.status_ready, maskValue(store.appId), maskValue(store.installationId))
         else
             getString(R.string.status_need_config)
         loadBtn.isEnabled = ok
@@ -280,7 +280,9 @@ class MainActivity : Activity() {
         else -> e.message ?: e.toString()
     }
 
+    /** 已保存值回显：前 3 位 + xxx（避免看起来像没填）。 */
+    private fun maskValue(s: String): String = if (s.isBlank()) "" else s.take(3) + "xxx"
+
     companion object {
-        private const val MASK = "xxx"
     }
 }
