@@ -47,11 +47,11 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build release APK (R8)
-        working-directory: src
+        working-directory: src/GitHub-Token-Broker
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Restore signing keystore
-        working-directory: src
+        working-directory: src/GitHub-Token-Broker
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
@@ -60,7 +60,7 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > signing/release.p12
 
       - name: Sign release APK
-        working-directory: src
+        working-directory: src/GitHub-Token-Broker
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
@@ -84,5 +84,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: app-release-signed-apk
-          path: src/app/build/outputs/apk/release/app-release-signed.apk
+          path: src/GitHub-Token-Broker/app/build/outputs/apk/release/app-release-signed.apk
           if-no-files-found: error

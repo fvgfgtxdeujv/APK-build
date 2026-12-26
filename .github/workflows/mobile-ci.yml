@@ -5,12 +5,12 @@ on:
   push:
     branches: [main, master]
     paths:
-      - "mobile-rn/**"
+      - "OpenFicM/mobile-rn/**"
       - ".github/workflows/mobile-ci.yml"
   pull_request:
     branches: [main, master]
     paths:
-      - "mobile-rn/**"
+      - "OpenFicM/mobile-rn/**"
       - ".github/workflows/mobile-ci.yml"
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile-rn
+        working-directory: OpenFicM/mobile-rn
     steps:
       - name: "Download source (SHA-256 repo, checkout@v4 unusable)"
         working-directory: .
@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile-rn
+        working-directory: OpenFicM/mobile-rn
     steps:
       - name: "Download source (SHA-256 repo, checkout@v4 unusable)"
         working-directory: .
@@ -98,13 +98,13 @@ jobs:
       # standalone 构建类型用 debug 签名，无需 OPENFICM_RELEASE_* 私钥；
       # release 会因缺少签名密钥被 android/app/build.gradle 主动拒绝。
       - name: Build standalone APK
-        working-directory: mobile-rn/android
+        working-directory: OpenFicM/mobile-rn/android
         run: ./gradlew assembleStandalone --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: openficm-android-standalone
-          path: mobile-rn/android/app/build/outputs/apk/standalone/*.apk
+          path: OpenFicM/mobile-rn/android/app/build/outputs/apk/standalone/*.apk
           if-no-files-found: error
           retention-days: 14
